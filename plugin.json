@@ -6,7 +6,8 @@
   "version": "1.2.0",
   "repository": "https://github.com/RightFix/jupyter-acode.git",
   "icon": "icon.png",
-  "url": "https://localhost/__cdvfile_files-external__/plugins/com.rightfix.jupyter/icons/",
+  "readme": "readme.md",
+  "changelogs": "changelog.md",
   "minVersionCode": 290,
   "license": "AGPL-3.0",
   "keywords": [
@@ -28,6 +29,6 @@
   "author": {
     "name": "RightFix",
     "email": "righteousnessude@gmail.com",
-    "github": "https://github.com/RightFix"
+    "github": "RightFix"
   }
 }

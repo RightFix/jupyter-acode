@@ -1,4 +1,5 @@
 import { showToast } from './ui/toast';
+import { askConfirm, showAlert } from './ui/dialogs';
 
 /** Acode Executor API (terminal plugin): headless process execution. */
 interface ExecutorApi {
@@ -83,10 +84,7 @@ function getExecutor(): ExecutorApi | null {
 
 function manualHint(command: string): void {
   try {
-    acode.alert?.(
-      'Manual step needed',
-      `Headless execution is unavailable (Terminal plugin missing). Run this where python lives:\n\n${command}`,
-    );
+    showAlert('Manual step needed', `Headless execution is unavailable (Terminal plugin missing). Run this where python lives:\n\n${command}`);
   } catch { /* ignore */ }
   showToast('Executor unavailable — see alert for manual command');
 }
@@ -124,7 +122,7 @@ async function waitForServer(): Promise<boolean> {
 export async function installBackend(): Promise<boolean> {
   const cmd = `${PIP_BIN} install -U py-runner-kernel`;
   try {
-    const ok = await acode.confirm?.(
+    const ok = await askConfirm(
       'Install Python backend?',
       'This installs py-runner-kernel into the global python. Needs internet.',
     );
@@ -203,7 +201,7 @@ async function startServerInner(): Promise<boolean> {
       ? 'Process is alive but unreachable — likely a stale pre-CORS server squatting the port. Kill py-runner processes and retry.'
       : 'No output captured — is python + py-runner-kernel installed?';
     try {
-      acode.alert?.(
+      showAlert(
         'Server did not start',
         `py-runner-serve never became healthy.${tail ? `\n\nProcess output:\n${tail}` : `\n\n${hint}`}`,
       );

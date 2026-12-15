@@ -9,6 +9,11 @@
   folder; `content://` notebooks are bridged through the workspace seed API,
   so relative paths work in both cases.
 - Added `fs` module typings (`lsDir()`, `stat()`) missing from `acode.d.ts`.
+- API alignment with current Acode docs: dialogs/file-browser/fs now use the
+  documented `acode.require(...)` modules (legacy globals kept as fallbacks),
+  including support for the documented async `fs` factory; icons load from
+  `baseUrl` instead of an undocumented manifest `url`; manifest gains the
+  documented `readme`/`changelogs` fields and a GitHub username.
 
 ## [1.0.0] - Cell execution via py-runner backend
 

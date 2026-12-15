@@ -21,9 +21,16 @@ export function folderUri(uri: string): string {
   return i > 0 ? uri.slice(0, i) : uri;
 }
 
-async function fsAt(url: string): Promise<AcodeFileSystem> {
-  const fs = acode.require('fs') as
-    (u: string) => AcodeFileSystem | Promise<AcodeFileSystem>;
+/** Acode fs factory: documented as async, older builds return it sync. */
+export async function fileSystemAt(url: string): Promise<AcodeFileSystem> {
+  let fs: ((u: string) => AcodeFileSystem | Promise<AcodeFileSystem>) | null = null;
+  for (const name of ['fsOperation', 'fs']) {
+    try {
+      const mod = acode.require(name);
+      if (typeof mod === 'function') { fs = mod; break; }
+    } catch { /* try the other documented name */ }
+  }
+  if (!fs) throw new Error('Acode fs module unavailable');
   const at = fs(url);
   return typeof (at as any)?.then === 'function'
     ? await (at as Promise<AcodeFileSystem>)
@@ -33,7 +40,7 @@ async function fsAt(url: string): Promise<AcodeFileSystem> {
 /** Read sibling data files (not notebooks) from an Acode folder. */
 export async function collectFolderFiles(uri: string): Promise<Array<{ path: string; content: string }>> {
   const dir = folderUri(uri);
-  const folder = await fsAt(dir);
+  const folder = await fileSystemAt(dir);
   if (typeof folder.lsDir !== 'function') return [];
   const entries = await folder.lsDir();
   const out: Array<{ path: string; content: string }> = [];
@@ -43,7 +50,7 @@ export async function collectFolderFiles(uri: string): Promise<Array<{ path: str
     if (!name || name.startsWith('.') || /\.ipynb$/i.test(name) || e.isDirectory) continue;
     const url = e.url || `${dir.replace(/\/$/, '')}/${name}`;
     try {
-      const file = await fsAt(url);
+      const file = await fileSystemAt(url);
       const st = file.stat ? await file.stat() : null;
       if (st && (st.isDirectory || st.size > MAX_BYTES)) continue;
       const raw = await file.readFile('utf-8');

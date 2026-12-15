@@ -9,7 +9,8 @@ import { LegacyIcons } from './ui/legacyIcons';
 import { showToast } from './ui/toast';
 import { registerCommands, removeCommands } from './ui/toolbar';
 import { KernelSession, toOutputs } from './kernel';
-import { notebookFolder, seedWorkspace } from './workspace';
+import { notebookFolder, seedWorkspace, fileSystemAt } from './workspace';
+import { askPrompt, pickFile, showAlert } from './ui/dialogs';
 import {
   autoInstallBackend,
   ensureBackend,
@@ -61,7 +62,7 @@ class JupyterPlugin {
     this.injectStyles();
     this.registerIconPack();
     this.legacyIcons.install(
-      (plugin as { url?: string }).url ?? `${this.baseUrl.endsWith('/') ? this.baseUrl : `${this.baseUrl}/`}icons/`,
+      `${this.baseUrl.endsWith('/') ? this.baseUrl : `${this.baseUrl}/`}icons/`,
     );
     this.fileHandler = new FileHandler(plugin.id, (info) => this.openFile(info.uri, info.name));
     this.registerAllCommands();
@@ -114,7 +115,7 @@ class JupyterPlugin {
 
   private async openPicker(): Promise<void> {
     try {
-      const result = await acode.fileBrowser?.('file', 'Select notebook');
+      const result = await pickFile('file', 'Select notebook');
       if (result?.url) {
         await this.openFile(result.url, result.filename || result.name || baseName(result.url));
       }
@@ -125,10 +126,10 @@ class JupyterPlugin {
 
   private async openFile(uri: string, filename: string): Promise<void> {
     try {
-      const content = await acode.fsOperation!(uri).readFile('utf-8');
+      const content = await (await fileSystemAt(uri)).readFile('utf-8');
       this.mountNotebook(loadNotebook(content), uri, filename || baseName(uri));
     } catch (e) {
-      acode.alert?.('Error', `Failed to open: ${String(e)}`);
+      showAlert('Error', `Failed to open: ${String(e)}`);
     }
   }
 
@@ -265,9 +266,7 @@ class JupyterPlugin {
 
   private async setServerUrlCmd(): Promise<void> {
     try {
-      const raw = typeof acode.prompt === 'function'
-        ? await acode.prompt('Kernel server URL', serverUrl(), 'text')
-        : null;
+      const raw = await askPrompt('Kernel server URL', serverUrl(), 'text');
       if (!raw) return;
       const url = String(raw).trim().replace(/\/$/, '');
       if (!url) return;
@@ -283,7 +282,7 @@ class JupyterPlugin {
     this.saving.add(uri);
     try {
       const content = saveNotebook(session.ui.getData());
-      await acode.fsOperation!(uri).writeFile(content);
+      await (await fileSystemAt(uri)).writeFile(content);
     } catch (e) {
       showToast(`Auto-save failed: ${String(e)}`, 3000);
     } finally {
@@ -293,16 +292,14 @@ class JupyterPlugin {
 
   private async createNewFile(): Promise<void> {
     try {
-      const folder = await acode.fileBrowser?.('folder', 'Select folder for new notebook');
+      const folder = await pickFile('folder', 'Select folder for new notebook');
       if (!folder?.url) return;
-      const raw = typeof acode.prompt === 'function'
-        ? await acode.prompt('Notebook name', 'Untitled.ipynb', 'text')
-        : 'Untitled.ipynb';
+      const raw = await askPrompt('Notebook name', 'Untitled.ipynb', 'text');
       if (!raw) return; // prompt cancelled
       let name = String(raw).trim() || 'Untitled.ipynb';
       if (!name.toLowerCase().endsWith('.ipynb')) name += '.ipynb';
       const content = saveNotebook(createBlankNotebook());
-      const createdUrl = await acode.fsOperation!(folder.url).createFile(name, content);
+      const createdUrl = await (await fileSystemAt(folder.url)).createFile(name, content);
       const uri = createdUrl || `${folder.url.replace(/\/$/, '')}/${name}`;
       await this.openFile(uri, name);
       showToast(`Created ${name}`);
@@ -321,10 +318,7 @@ class JupyterPlugin {
     const base = this.baseUrl.endsWith('/') ? this.baseUrl : `${this.baseUrl}/`;
     let fileExtensions: Record<string, string> = { ipynb: 'ipynb' };
     try {
-      const fs = acode.require('fs') as (url: string) => {
-        readFile(encoding: string): Promise<unknown>;
-      };
-      const raw = await fs(`${base}icons/file_icons.json`).readFile('utf-8');
+      const raw = await (await fileSystemAt(`${base}icons/file_icons.json`)).readFile('utf-8');
       const parsed = (typeof raw === 'string' ? JSON.parse(raw) : raw) as {
         fileExtensions?: Record<string, string>;
       };

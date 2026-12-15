@@ -3,6 +3,7 @@ import { renderMarkdown } from '../render/markdown';
 import { outputsText, renderOutputs } from '../render/outputs';
 import { createCell } from '../nbformat';
 import { copyText, showToast } from './toast';
+import { askConfirm } from './dialogs';
 
 export type NewCellType = 'code' | 'markdown';
 
@@ -95,10 +96,7 @@ export class NotebookUI {
 
   private async requestDelete(index: number): Promise<void> {
     try {
-      if (typeof acode.confirm === 'function') {
-        const ok = await acode.confirm('Delete cell?', `Delete cell ${index + 1}? This cannot be undone.`);
-        if (!ok) return;
-      }
+      if (!(await askConfirm('Delete cell?', `Delete cell ${index + 1}? This cannot be undone.`))) return;
     } catch {
       return; // dialog cancelled — stay silent
     }
