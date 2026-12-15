@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] - Acode workspace bridge
+## [1.2.0] - Acode workspace bridge
 
 - Data files next to a notebook (`.csv`, `.json`, `.txt`, `.py`, …) are copied
   into a per-session kernel workspace: automatically on first run, plus a
