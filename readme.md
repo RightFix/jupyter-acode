@@ -15,6 +15,7 @@ Read, edit, and **run** Jupyter notebooks (`.ipynb`) directly in the Acode mobil
 - **Notebook Icons**: `.ipynb` files show the Jupyter logo (select the Jupyter pack in Settings → Icon pack; requires a recent Acode build)
 - **Live Reload**: re-renders automatically when the file changes on disk (own auto-saves are skipped)
 - **New Notebook**: create blank `.ipynb` files via `jupyter-new` (folder picker + name prompt)
+- **Data files**: sibling files (`.csv`, `.json`, …) are synced into the kernel's workspace on first run — tap **⇅ Data** in the toolbar to re-sync after adding or changing them; `pd.read_csv('data.csv')` then works even for notebooks opened from Acode's virtual storage
 
 ## Usage
 
@@ -22,6 +23,7 @@ Read, edit, and **run** Jupyter notebooks (`.ipynb`) directly in the Acode mobil
 2. The notebook renders in its own tab; tap **Select kernel** in the toolbar to connect (the extension installs/starts the backend if needed)
 3. Run a cell with ▶, or use **Run all** / **Stop** in the toolbar
 4. Edits save automatically; run outputs persist into the `.ipynb`
+5. Put data files (e.g. `data.csv`) beside the notebook — they are copied into the kernel workspace on first run; tap **⇅ Data** after changing them
 
 ## Commands
 

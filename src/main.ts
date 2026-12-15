@@ -9,6 +9,7 @@ import { LegacyIcons } from './ui/legacyIcons';
 import { showToast } from './ui/toast';
 import { registerCommands, removeCommands } from './ui/toolbar';
 import { KernelSession, toOutputs } from './kernel';
+import { notebookFolder, seedWorkspace } from './workspace';
 import {
   autoInstallBackend,
   ensureBackend,
@@ -16,6 +17,7 @@ import {
   serverHealthy,
   serverUrl,
   setServerUrl,
+  setWorkspaceDir,
   startServer,
   stopServer,
 } from './backend';
@@ -35,6 +37,7 @@ interface OpenSession {
   filename: string;
   kernel: KernelSession;
   running: number | null;
+  synced: boolean;
 }
 
 class JupyterPlugin {
@@ -137,13 +140,15 @@ class JupyterPlugin {
     }
     const host = this.tabs.open(uri, filename);
     const ui = new NotebookUI(data, () => this.persistNotebook(uri), () => this.createNewFile());
-    const session: OpenSession = { ui, filename, kernel: new KernelSession(), running: null };
+    const session: OpenSession = { ui, filename, kernel: new KernelSession(), running: null, synced: false };
+    setWorkspaceDir(notebookFolder(uri));
     const runner: CellRunner = {
       runCell: (index) => this.runCell(uri, index),
       runAll: () => this.runAll(uri),
       interrupt: () => this.interruptCell(uri),
       isRunning: (index) => this.sessions.get(uri)?.running === index,
       selectKernel: () => this.selectKernel(uri),
+      syncWorkspace: () => this.syncWorkspace(uri, true),
       kernelLabel: () => {
         const s = this.sessions.get(uri);
         return s?.kernel.id ? 'Python 3 ●' : 'Select kernel';
@@ -166,6 +171,7 @@ class JupyterPlugin {
     }
     const ready = await ensureBackend();
     if (!ready) return;
+    await this.syncWorkspace(uri);  // first run seeds the notebook's data files
     const source = Array.isArray(cell.source) ? cell.source.join('') : String(cell.source ?? '');
     session.running = index;
     session.ui.refresh();
@@ -208,6 +214,20 @@ class JupyterPlugin {
       showToast(`Kernel failed: ${String(e)}`, 4000);
     } finally {
       session.ui.refresh();
+    }
+  }
+
+  /** Copy sibling data files into the kernel workspace (once, or on demand). */
+  private async syncWorkspace(uri: string, force = false): Promise<void> {
+    const session = this.sessions.get(uri);
+    if (!session || (session.synced && !force)) return;
+    if (!(await ensureBackend())) return;
+    session.synced = true;  // don't re-prompt on every cell
+    try {
+      const n = await seedWorkspace(session.kernel, uri);
+      showToast(n ? `Synced ${n} data file${n === 1 ? '' : 's'}` : 'No data files found');
+    } catch (e) {
+      showToast(`Workspace sync failed: ${String(e)}`, 3500);
     }
   }
 

@@ -14,6 +14,8 @@ export interface CellRunner {
   isRunning(index: number): boolean;
   /** VS Code-style kernel picker: ensure server + session, update label. */
   selectKernel(): Promise<void>;
+  /** Copy data files from the notebook folder into its kernel workspace. */
+  syncWorkspace(): Promise<void>;
   kernelLabel(): string;
 }
 
@@ -157,6 +159,7 @@ export class NotebookUI {
         <button class="nb-fold nb-kernel" data-kernel title="Select kernel">Select kernel</button>
         <button class="nb-fold nb-run" data-runall title="Run all cells">▶ All</button>
         <button class="nb-fold nb-stop" data-stop title="Interrupt running cell">⏹</button>
+        <button class="nb-fold nb-sync" data-sync title="Sync data files from notebook folder">⇅ Data</button>
         <button class="nb-fold nb-add" data-add="code" title="Add code cell at end">+ Code</button>
         <button class="nb-fold nb-add" data-add="markdown" title="Add markdown cell at end">+ Markdown</button>
         <button class="nb-fold nb-add" data-newfile title="Create new notebook file">+ New</button>
@@ -190,6 +193,13 @@ export class NotebookUI {
       (stopBtn as HTMLButtonElement).onclick = () => {
         if (!this.runner) { showToast('Nothing running'); return; }
         void this.runner.interrupt();
+      };
+    }
+    const syncBtn = wrapper.querySelector('[data-sync]');
+    if (syncBtn) {
+      (syncBtn as HTMLButtonElement).onclick = () => {
+        if (!this.runner) { showToast('Backend not ready — run a cell first'); return; }
+        void this.runner.syncWorkspace();
       };
     }
     const newFileBtn = wrapper.querySelector('[data-newfile]');

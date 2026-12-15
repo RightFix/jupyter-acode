@@ -21,6 +21,8 @@ const POLL_INTERVAL_MS = 500;
 
 /** UUID of the headless server process we spawned (if any). */
 let serverUuid: string | null = null;
+/** Notebook folder for the server's cwd (file:// notebooks only). */
+let workspaceDir: string | null = null;
 /** In-flight startup shared by concurrent callers (double-tap guard). */
 let starting: Promise<boolean> | null = null;
 /** Rolling stderr of the server process for failure diagnosis. */
@@ -43,6 +45,17 @@ export function serverUrl(): string {
 
 export function setServerUrl(url: string): void {
   lsSet(LS_URL, url.replace(/\/$/, ''));
+}
+
+/** Remember the notebook folder; the next fresh server starts there. */
+export function setWorkspaceDir(dir: string | null): void {
+  workspaceDir = dir && dir.startsWith('/') ? dir : null;
+}
+
+function serverCommand(): string {
+  // Single-quote the path for the shell used by Executor.
+  const dir = workspaceDir ? ` --dir '${workspaceDir.replace(/'/g, "'\\''")}'` : '';
+  return `${PYTHON_BIN} -m py_runner.server --port ${serverPort()}${dir}`;
 }
 
 // All commands run on the global interpreter (Alpine `python`).
@@ -151,7 +164,7 @@ async function startServerInner(): Promise<boolean> {
   if (await serverHealthy()) return true;
   const ex = getExecutor();
   if (!ex) {
-    manualHint(`${PYTHON_BIN} -m py_runner.server --port ${serverPort()}`);
+    manualHint(serverCommand());
     return false;
   }
   // Reuse our own live process instead of spawning duplicates.
@@ -165,7 +178,7 @@ async function startServerInner(): Promise<boolean> {
   showToast('Starting kernel server…');
   try {
     serverUuid = await ex.start(
-      `${PYTHON_BIN} -m py_runner.server --port ${serverPort()}`,
+      serverCommand(),
       (type, data) => {
         if (type === 'exit') return;
         serverOutput.push(`[${type}] ${String(data)}`.replace(/\s+$/, ''));

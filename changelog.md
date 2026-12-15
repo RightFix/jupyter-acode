@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] - Acode workspace bridge
+
+- Data files next to a notebook (`.csv`, `.json`, `.txt`, `.py`, …) are copied
+  into a per-session kernel workspace: automatically on first run, plus a
+  **⇅ Data** toolbar button to re-sync after changing files.
+- `file://` notebooks start `py-runner-serve` with `--dir` pointing at their
+  folder; `content://` notebooks are bridged through the workspace seed API,
+  so relative paths work in both cases.
+- Added `fs` module typings (`lsDir()`, `stat()`) missing from `acode.d.ts`.
+
 ## [1.0.0] - Cell execution via py-runner backend
 
 - Run code cells against a `py-runner-serve` backend: per-cell ▶/⏹ button, toolbar Run-all + Stop, `In [*]` prompt while busy.

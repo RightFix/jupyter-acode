@@ -84,6 +84,22 @@ export class KernelSession {
     return json as ExecResult;
   }
 
+  async seedFiles(files: Array<{ path: string; content: string }>): Promise<number> {
+    await this.ensure();
+    const res = await fetch(
+      `${serverUrl()}/sessions/${encodeURIComponent(this.sessionId!)}/files`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files }),
+      },
+    );
+    let json: any = null;
+    try { json = await res.json(); } catch { /* ignore */ }
+    if (!res.ok) throw new Error(json?.error || `workspace seed failed (${res.status})`);
+    return json?.written ?? files.length;
+  }
+
   async interrupt(): Promise<void> {
     if (!this.sessionId) return;
     await post('/interrupt', { session_id: this.sessionId });

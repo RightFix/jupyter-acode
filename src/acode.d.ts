@@ -53,6 +53,30 @@ interface EditorManager {
   };
 }
 
+interface AcodeFsStat {
+  name: string;
+  url: string;
+  isFile: boolean;
+  isDirectory: boolean;
+  size: number;
+}
+
+interface AcodeFsEntry {
+  name?: string;
+  url?: string;
+  isFile?: boolean;
+  isDirectory?: boolean;
+}
+
+interface AcodeFileSystem {
+  lsDir?(): Promise<AcodeFsEntry[]>;
+  readFile(encoding: string): Promise<string>;
+  readFile(): Promise<string | ArrayBuffer>;
+  stat?(): Promise<AcodeFsStat>;
+  writeFile(content: string | ArrayBuffer): Promise<void>;
+  createFile(name: string, content?: string): Promise<string>;
+}
+
 interface AcodeModule {
   require(module: string): any;
   addCommand?: (cmd: AcodeCommand) => void;
@@ -60,11 +84,7 @@ interface AcodeModule {
   registerFileHandler?(id: string, handler: { extensions: string[]; handleFile: (fileInfo: any) => void | Promise<void> }): void;
   unregisterFileHandler?(id: string): void;
   fileBrowser?(mode: 'file' | 'folder' | 'both', title: string): Promise<{ type: 'file' | 'folder'; url: string; name: string; filename?: string }>;
-  fsOperation?(path: string): {
-    readFile(encoding: string): Promise<string>;
-    writeFile(content: string | ArrayBuffer): Promise<void>;
-    createFile(name: string, content?: string): Promise<string>;
-  };
+  fsOperation?(path: string): AcodeFileSystem;
   prompt?: (message: string, defaultValue?: string, type?: string, options?: Record<string, unknown>) => Promise<string | null>;
   confirm?: (title: string, message: string) => Promise<boolean>;
   select?: (title: string, items: string[] | string[][] | Array<{ value: string; text: string }>, options?: boolean | Record<string, unknown>) => Promise<string>;
