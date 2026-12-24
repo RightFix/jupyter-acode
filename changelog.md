@@ -1,7 +1,10 @@
 # Changelog
 
-## [1.2.1] - Unreleased
+## [1.2.1] - Alpine pip fix & clean uninstall
 
+- Backend auto-install now runs `apk add py3-pip` before
+  `pip install -U py-runner-kernel`, fixing the Executor permission failure
+  when Alpine has no `py3-pip` installed.
 - Uninstall cleanup: close plugin-created notebook tabs (and remove their
   inline styles / `close` listeners) and clear the plugin's localStorage
   preferences on unmount.
