@@ -13,6 +13,7 @@ import { notebookFolder, seedWorkspace, fileSystemAt } from './workspace';
 import { askPrompt, pickFile, showAlert } from './ui/dialogs';
 import {
   autoInstallBackend,
+  clearBackendSettings,
   ensureBackend,
   installBackend,
   serverHealthy,
@@ -392,7 +393,10 @@ class JupyterPlugin {
       void session.kernel.close();
     }
     this.sessions.clear();
+    this.tabs.dispose();
     void stopServer();
+    clearBackendSettings();
+    try { localStorage.removeItem('jupyter-acode:iconpack-hint'); } catch { /* ignore */ }
     this.fileHandler = null;
   }
 }

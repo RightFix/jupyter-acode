@@ -50,6 +50,11 @@ export function setServerUrl(url: string): void {
   lsSet(LS_URL, url.replace(/\/$/, ''));
 }
 
+export function clearBackendSettings(): void {
+  try { localStorage.removeItem(LS_URL); } catch { /* ignore */ }
+  try { localStorage.removeItem(LS_INSTALLED); } catch { /* ignore */ }
+}
+
 /** Remember the notebook folder; the next fresh server starts there. */
 export function setWorkspaceDir(dir: string | null): void {
   workspaceDir = dir && dir.startsWith('/') ? dir : null;
@@ -130,7 +135,7 @@ async function waitForServer(): Promise<boolean> {
 
 /** Install py-runner-kernel into the global interpreter. */
 export async function installBackend(): Promise<boolean> {
-  const cmd = `${PIP_BIN} install -U py-runner-kernel`;
+  const cmd = `apk add py3-pip && ${PIP_BIN} install -U py-runner-kernel`;
   const ex = getOneShotExecutor();
   if (!ex) {
     manualHint(cmd);

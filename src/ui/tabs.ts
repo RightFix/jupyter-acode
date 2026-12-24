@@ -4,6 +4,8 @@ interface KernelTab extends EditorFileTab {
   content?: HTMLElement | null;
   makeActive(): void;
   on(event: string, cb: (...args: unknown[]) => void): void;
+  off(event: string, cb: (...args: unknown[]) => void): void;
+  remove(force?: boolean): Promise<void> | void;
 }
 
 interface EditorFileCtor {
@@ -16,7 +18,11 @@ interface EditorFileCtor {
  * overwriting each other. Each tab hosts its own notebook UI.
  */
 export class NotebookTabs {
-  private tabs = new Map<string, { file: KernelTab; host: HTMLElement }>();
+  private tabs = new Map<string, {
+    file: KernelTab;
+    host: HTMLElement;
+    closeHandler: (...args: unknown[]) => void;
+  }>();
   private onClose: (uri: string) => void;
 
   constructor(onClose: (uri: string) => void) {
@@ -65,15 +71,25 @@ export class NotebookTabs {
   }
 
   private track(uri: string, file: KernelTab, host: HTMLElement): void {
-    this.tabs.set(uri, { file, host });
-    try {
-      file.on('close', () => {
-        if (this.tabs.get(uri)?.file === file) {
-          this.tabs.delete(uri);
-          this.onClose(uri);
-        }
-      });
-    } catch { /* ignore */ }
+    const closeHandler = (): void => {
+      if (this.tabs.get(uri)?.file === file) {
+        this.tabs.delete(uri);
+        this.onClose(uri);
+      }
+    };
+    this.tabs.set(uri, { file, host, closeHandler });
+    try { file.on('close', closeHandler); } catch { /* ignore */ }
+  }
+
+  /** Close every notebook tab we opened/adopted and drop their inline styles. */
+  dispose(): void {
+    const entries = [...this.tabs.values()];
+    this.tabs.clear();
+    for (const { file, host, closeHandler } of entries) {
+      try { file.off('close', closeHandler); } catch { /* ignore */ }
+      try { Promise.resolve(file.remove(true)).catch(() => { /* ignore */ }); } catch { /* ignore */ }
+      this.clearHost(host);
+    }
   }
 
   /**

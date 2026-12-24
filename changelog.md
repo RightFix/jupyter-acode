@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - Unreleased
+
+- Uninstall cleanup: close plugin-created notebook tabs (and remove their
+  inline styles / `close` listeners) and clear the plugin's localStorage
+  preferences on unmount.
+
 ## [1.2.0] - Acode workspace bridge
 
 - Data files next to a notebook (`.csv`, `.json`, `.txt`, `.py`, …) are copied
