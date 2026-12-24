@@ -10,6 +10,8 @@ interface ExecutorApi {
   isRunning(uuid: string): Promise<boolean>;
   listAllProcesses(): Promise<Array<{ pid: number; ppid: number; name: string; command: string }>>;
   killProcess(pid: number): Promise<string>;
+  /** Documented lighter executor for one-off commands; shares the same methods. */
+  BackgroundExecutor?: ExecutorApi;
 }
 
 const LS_URL = 'jupyter-acode:server-url';
@@ -82,6 +84,14 @@ function getExecutor(): ExecutorApi | null {
   return null;
 }
 
+/** Docs: use BackgroundExecutor for short, one-off commands (falls back to foreground). */
+function getOneShotExecutor(): ExecutorApi | null {
+  const ex = getExecutor();
+  if (!ex) return null;
+  const bg = ex.BackgroundExecutor;
+  return bg && typeof bg.execute === 'function' ? bg : ex;
+}
+
 function manualHint(command: string): void {
   try {
     showAlert('Manual step needed', `Headless execution is unavailable (Terminal plugin missing). Run this where python lives:\n\n${command}`);
@@ -121,6 +131,11 @@ async function waitForServer(): Promise<boolean> {
 /** Install py-runner-kernel into the global interpreter. */
 export async function installBackend(): Promise<boolean> {
   const cmd = `${PIP_BIN} install -U py-runner-kernel`;
+  const ex = getOneShotExecutor();
+  if (!ex) {
+    manualHint(cmd);
+    return false;
+  }
   try {
     const ok = await askConfirm(
       'Install Python backend?',
@@ -128,11 +143,6 @@ export async function installBackend(): Promise<boolean> {
     );
     if (!ok) return false;
   } catch { return false; }
-  const ex = getExecutor();
-  if (!ex) {
-    manualHint(cmd);
-    return false;
-  }
   showToast('Installing backend…');
   try {
     await ex.execute(cmd, true);

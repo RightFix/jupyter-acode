@@ -14,6 +14,9 @@
   including support for the documented async `fs` factory; icons load from
   `baseUrl` instead of an undocumented manifest `url`; manifest gains the
   documented `readme`/`changelogs` fields and a GitHub username.
+- Backend install fixes: use the documented `Executor.BackgroundExecutor` for
+  the one-off `pip install` (foreground fallback), check Executor availability
+  before showing the confirmation dialog, and HTML-escape dynamic alert text.
 
 ## [1.0.0] - Cell execution via py-runner backend
 

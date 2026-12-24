@@ -40,11 +40,22 @@ export async function askPrompt(
   } catch { return null; }
 }
 
+/** Acode's `alert` renders `message` as HTML; escape plain text before passing it. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\r?\n/g, '<br>');
+}
+
 export function showAlert(title: string, message: string): void {
   const fn = loadDialogModule<AlertFn>('alert')
     || (globalAcode()?.alert as AlertFn | undefined);
   if (!fn) return;
-  try { fn(title, message); } catch { /* dialog unavailable */ }
+  try { fn(title, escapeHtml(message)); } catch { /* dialog unavailable */ }
 }
 
 export async function askConfirm(title: string, message: string): Promise<boolean> {
